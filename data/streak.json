@@ -1,15 +1,20 @@
 {
-  "current_streak": 1,
-  "longest_streak": 1,
-  "total_days": 1,
-  "total_commits": 3,
-  "last_run_date": "2027-01-01",
-  "last_updated": "2027-01-01 14:42:18 WIB",
+  "current_streak": 2,
+  "longest_streak": 2,
+  "total_days": 2,
+  "total_commits": 4,
+  "last_run_date": "2027-01-02",
+  "last_updated": "2027-01-02 01:30:31 WIB",
   "history": [
     {
       "date": "2027-01-01",
       "commits": 3,
       "last_timestamp": "2027-01-01 14:42:18 WIB"
+    },
+    {
+      "date": "2027-01-02",
+      "commits": 1,
+      "last_timestamp": "2027-01-02 01:30:31 WIB"
     }
   ]
 }
