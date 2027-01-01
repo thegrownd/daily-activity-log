@@ -1,9 +1,15 @@
 {
-  "current_streak": 0,
-  "longest_streak": 0,
-  "total_days": 0,
-  "total_commits": 0,
-  "last_run_date": null,
-  "last_updated": null,
-  "history": []
+  "current_streak": 1,
+  "longest_streak": 1,
+  "total_days": 1,
+  "total_commits": 1,
+  "last_run_date": "2027-01-01",
+  "last_updated": "2027-01-01 14:42:16 WIB",
+  "history": [
+    {
+      "date": "2027-01-01",
+      "commits": 1,
+      "last_timestamp": "2027-01-01 14:42:16 WIB"
+    }
+  ]
 }
