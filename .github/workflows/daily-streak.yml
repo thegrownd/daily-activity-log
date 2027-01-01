@@ -1,0 +1,83 @@
+name: Daily Streak Keeper
+
+on:
+  schedule:
+    # Jadwal utama: 09:17 WIB (02:17 UTC) setiap hari
+    # Menit non-00 dipilih agar terhindar dari antrean padat GitHub Actions.
+    # Pada jam 02:17 UTC & 10:43 UTC, tanggal UTC dan tanggal WIB (UTC+7) selalu sama.
+    - cron: "17 2 * * *"
+    # Jadwal cadangan: 17:43 WIB (10:43 UTC) setiap hari
+    # Jika jadwal pagi sempat dilewati GitHub, jadwal sore otomatis menambal.
+    # Jika pagi sudah sukses, skrip otomatis skip agar tidak commit dobel.
+    - cron: "43 10 * * *"
+
+  workflow_dispatch:
+    inputs:
+      force:
+        description: "Paksa buat commit baru walaupun hari ini sudah tercatat"
+        required: false
+        default: true
+        type: boolean
+      commit_count:
+        description: "Jumlah commit spesifik 1-10 (kosongkan untuk acak 1-3)"
+        required: false
+        default: ""
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: daily-streak-keeper
+  cancel-in-progress: false
+
+jobs:
+  keep-streak:
+    name: Update Daily Streak
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Configure Git author identity
+        env:
+          CUSTOM_NAME: ${{ secrets.GIT_USER_NAME }}
+          CUSTOM_EMAIL: ${{ secrets.GIT_USER_EMAIL }}
+          DEFAULT_NAME: ${{ github.repository_owner }}
+          DEFAULT_EMAIL: ${{ github.repository_owner_id }}+${{ github.repository_owner }}@users.noreply.github.com
+        run: |
+          GIT_NAME="${CUSTOM_NAME:-$DEFAULT_NAME}"
+          GIT_EMAIL="${CUSTOM_EMAIL:-$DEFAULT_EMAIL}"
+          git config user.name "$GIT_NAME"
+          git config user.email "$GIT_EMAIL"
+          echo "Git author diatur ke: $GIT_NAME <$GIT_EMAIL>"
+
+      - name: Generate daily streak commits
+        env:
+          FORCE_RUN: ${{ inputs.force || 'false' }}
+          COMMIT_COUNT: ${{ inputs.commit_count || '' }}
+          MIN_COMMITS: ${{ vars.MIN_COMMITS || '1' }}
+          MAX_COMMITS: ${{ vars.MAX_COMMITS || '3' }}
+        run: |
+          ARGS=(--min-commits "$MIN_COMMITS" --max-commits "$MAX_COMMITS")
+          if [ "$FORCE_RUN" = "true" ]; then
+            ARGS+=(--force)
+          fi
+          if [ -n "$COMMIT_COUNT" ]; then
+            ARGS+=(--count "$COMMIT_COUNT")
+          fi
+          python3 scripts/update_streak.py "${ARGS[@]}"
+
+      - name: Push commits to default branch
+        run: |
+          BRANCH="$(git rev-parse --abbrev-ref HEAD)"
+          AHEAD_COUNT="$(git rev-list --count "origin/$BRANCH..HEAD")"
+          if [ "$AHEAD_COUNT" -gt 0 ]; then
+            git push origin "$BRANCH"
+            echo "Berhasil push $AHEAD_COUNT commit baru ke branch '$BRANCH'."
+          else
+            echo "Tidak ada commit baru untuk di-push (streak hari ini sudah aman)."
+          fi
